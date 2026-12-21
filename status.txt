@@ -1,0 +1,42 @@
+2026-12-21
+Last run: 2026-12-21T00:13:45Z
+
+gfs complete runs: ['2026122018', '2026122012'] released: []
+Traceback (most recent call last):
+  File "/home/runner/work/slabbid-weather-data/slabbid-weather-data/scripts/build.py", line 291, in <module>
+    main()
+    ~~~~^^
+  File "/home/runner/work/slabbid-weather-data/slabbid-weather-data/scripts/build.py", line 267, in main
+    info["steps"][r] = build(model, r); info["runs"].append(r)
+                       ~~~~~^^^^^^^^^^
+  File "/home/runner/work/slabbid-weather-data/slabbid-weather-data/scripts/build.py", line 204, in build
+    with ThreadPoolExecutor(8) as ex: got = dict(zip(st, ex.map(lambda s: M.one(run, s), st)))
+                                            ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 639, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 311, in _result_or_cancel
+    return fut.result(timeout)
+           ~~~~~~~~~~^^^^^^^^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 450, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 395, in __get_result
+    raise self._exception
+  File "/usr/lib/python3.14/concurrent/futures/thread.py", line 86, in run
+    result = ctx.run(self.task)
+  File "/usr/lib/python3.14/concurrent/futures/thread.py", line 73, in run
+    return fn(*args, **kwargs)
+  File "/home/runner/work/slabbid-weather-data/slabbid-weather-data/scripts/build.py", line 204, in <lambda>
+    with ThreadPoolExecutor(8) as ex: got = dict(zip(st, ex.map(lambda s: M.one(run, s), st)))
+                                                                          ~~~~~^^^^^^^^
+  File "/home/runner/work/slabbid-weather-data/slabbid-weather-data/scripts/build.py", line 169, in one
+    return {"tp": mm(w("APCP", "surface", r"^0-%d hour acc" % step), "kg m**-2"), "f": fr, "tx": tmax,
+                     ~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/slabbid-weather-data/slabbid-weather-data/scripts/build.py", line 162, in <lambda>
+    w = lambda *a: window(*pick(*a)[:4])
+                           ~~~~^^^^
+  File "/home/runner/work/slabbid-weather-data/slabbid-weather-data/scripts/build.py", line 159, in pick
+    if not c: raise IOError("GFS %s %s %s missing at f%03d" % (var, lev, desc, step))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: GFS APCP surface ^0-24 hour acc missing at f024
