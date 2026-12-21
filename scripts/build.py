@@ -264,35 +264,39 @@ def main():
     except Exception: old = {}
     models = dict(old.get("models") or {})
     changed = False
+    failed = []
     for model in ONLY:
-        M = MODELS[model]; runs = []
-        for k in range(12):
-            r = (h - dt.timedelta(hours=6 * k)).strftime("%Y%m%d%H")
-            if model == "gem" and r[8:] not in ("00", "12"): continue
-            if M.ready(r): runs.append(r)
-            if len(runs) == 2: break
-        print(model, "complete runs:", runs, "released:", sorted(have.get(model, []))[-4:])
-        if not runs: continue
-        if runs[0] in have.get(model, set()) and not FORCE:
-            print(model, "nothing new")
-            if model not in models or (models[model].get("runs") or [None])[0] != runs[0]:
-                models[model] = from_releases(model, [r for r in runs if r in have.get(model, set())]); changed = True
-            continue
-        info = {"runs": [], "steps": {}}
-        for r in runs:
-            if r in have.get(model, set()) and not FORCE:
-                prev = (models.get(model) or {}).get("steps", {}).get(r)
-                if prev: info["runs"].append(r); info["steps"][r] = prev; print(model, r, "already published, kept"); continue
-            info["steps"][r] = build(model, r); info["runs"].append(r)
-            if PUBLISH:
-                tag = "%s-%s" % (model, r); files = sorted(os.listdir(os.path.join(OUT, model, r)))
-                gh("release", "delete", tag, "-R", REPO, "--yes", "--cleanup-tag", check=False)
-                gh("release", "create", tag, "-R", REPO, "--title", tag, "--notes", "Storm totals files, %s run %s. Data: %s." % (model.upper(), r, CREDIT[model]), "--latest=false")
-                for i in range(0, len(files), 40):
-                    gh("release", "upload", tag, "-R", REPO, "--clobber", *[os.path.join(OUT, model, r, f) for f in files[i:i + 40]])
-                print(model, r, "published", len(files), "files")
-        models[model] = info; changed = True
-    if not changed: print("nothing to publish"); return
+      try:
+          M = MODELS[model]; runs = []
+          for k in range(12):
+              r = (h - dt.timedelta(hours=6 * k)).strftime("%Y%m%d%H")
+              if model == "gem" and r[8:] not in ("00", "12"): continue
+              if M.ready(r): runs.append(r)
+              if len(runs) == 2: break
+          print(model, "complete runs:", runs, "released:", sorted(have.get(model, []))[-4:])
+          if not runs: continue
+          if runs[0] in have.get(model, set()) and not FORCE:
+              print(model, "nothing new")
+              if model not in models or (models[model].get("runs") or [None])[0] != runs[0]:
+                  models[model] = from_releases(model, [r for r in runs if r in have.get(model, set())]); changed = True
+              continue
+          info = {"runs": [], "steps": {}}
+          for r in runs:
+              if r in have.get(model, set()) and not FORCE:
+                  prev = (models.get(model) or {}).get("steps", {}).get(r)
+                  if prev: info["runs"].append(r); info["steps"][r] = prev; print(model, r, "already published, kept"); continue
+              info["steps"][r] = build(model, r); info["runs"].append(r)
+              if PUBLISH:
+                  tag = "%s-%s" % (model, r); files = sorted(os.listdir(os.path.join(OUT, model, r)))
+                  gh("release", "delete", tag, "-R", REPO, "--yes", "--cleanup-tag", check=False)
+                  gh("release", "create", tag, "-R", REPO, "--title", tag, "--notes", "Storm totals files, %s run %s. Data: %s." % (model.upper(), r, CREDIT[model]), "--latest=false")
+                  for i in range(0, len(files), 40):
+                      gh("release", "upload", tag, "-R", REPO, "--clobber", *[os.path.join(OUT, model, r, f) for f in files[i:i + 40]])
+                  print(model, r, "published", len(files), "files")
+          models[model] = info; changed = True
+      except Exception as e:
+        failed.append(model); print("FAILED", model, repr(e)[:600])   # one forecast failing never holds back the others
+    if not changed: print("nothing to publish"); sys.exit(1 if failed else 0)
     meta = {"v": 2, "src": "ECMWF open data (CC BY 4.0); NOAA GFS (public domain); ECCC GDPS (Open Government Licence - Canada)",
             "grid": {"n": N, "w": W, "d": D, "ny": NY, "nx": NX}, "unit": 0.1, "kinds": KINDS, "models": models, "made": now.strftime("%Y-%m-%dT%H:%MZ")}
     if "ecmwf" in models: meta["runs"] = models["ecmwf"]["runs"]; meta["steps"] = models["ecmwf"]["steps"]   # for app builds that know one forecast only
@@ -305,6 +309,7 @@ def main():
         for m, tags in released().items():
             for r in sorted(tags)[:-KEEP]:
                 if r not in keep.get(m, set()): gh("release", "delete", "%s-%s" % (m, r), "-R", REPO, "--yes", "--cleanup-tag", check=False); print("removed", m, r)
+    if failed: print("failed this hour:", failed); sys.exit(1)
 
 CREDIT = {"ecmwf": "ECMWF open data, CC BY 4.0", "gfs": "NOAA GFS, public domain", "gem": "Environment and Climate Change Canada, Open Government Licence - Canada"}
 main()
