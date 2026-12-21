@@ -30,6 +30,13 @@ jobs:
           pip install -q numpy "eccodes==2.*" requests
           python3 scripts/build.py out 2>&1 | tee report.txt
           tail -40 report.txt > last-report.txt
+      - name: NOAA's daily grades of the forecasts (track record), every 6 hours
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: "1"
+          FORCE_GRADES: ${{ inputs.force && '1' || '' }}
+        run: python3 scripts/grades.py
       - name: Report kept for the status file
         if: failure()
         run: tail -40 report.txt > last-report.txt
