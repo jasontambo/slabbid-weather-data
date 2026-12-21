@@ -1,43 +1,38 @@
 2026-12-21
-Last run: 2026-12-21T00:32:09Z
+Last run: 2026-12-21T06:02:21Z
 
-Traceback (most recent call last):
-  File "/home/runner/work/slabbid-weather-data/slabbid-weather-data/scripts/build.py", line 291, in <module>
-    main()
-    ~~~~^^
-  File "/home/runner/work/slabbid-weather-data/slabbid-weather-data/scripts/build.py", line 267, in main
-    info["steps"][r] = build(model, r); info["runs"].append(r)
-                       ~~~~~^^^^^^^^^^
-  File "/home/runner/work/slabbid-weather-data/slabbid-weather-data/scripts/build.py", line 204, in build
-    with ThreadPoolExecutor(8) as ex: got = dict(zip(st, ex.map(lambda s: M.one(run, s), st)))
-                                            ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 639, in result_iterator
-    yield _result_or_cancel(fs.pop())
-          ~~~~~~~~~~~~~~~~~^^^^^^^^^^
-  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 311, in _result_or_cancel
-    return fut.result(timeout)
-           ~~~~~~~~~~^^^^^^^^^
-  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 450, in result
-    return self.__get_result()
-           ~~~~~~~~~~~~~~~~~^^
-  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 395, in __get_result
-    raise self._exception
-  File "/usr/lib/python3.14/concurrent/futures/thread.py", line 86, in run
-    result = ctx.run(self.task)
-  File "/usr/lib/python3.14/concurrent/futures/thread.py", line 73, in run
-    return fn(*args, **kwargs)
-  File "/home/runner/work/slabbid-weather-data/slabbid-weather-data/scripts/build.py", line 204, in <lambda>
-    with ThreadPoolExecutor(8) as ex: got = dict(zip(st, ex.map(lambda s: M.one(run, s), st)))
-                                                                          ~~~~~^^^^^^^^
-  File "/home/runner/work/slabbid-weather-data/slabbid-weather-data/scripts/build.py", line 195, in one
-    return dict(acc, tx=tmax, g=w("WindGust-Max_AGL-10m"), tn=w("AirTemp-Min_AGL-2m"))
-                                                              ~^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/slabbid-weather-data/slabbid-weather-data/scripts/build.py", line 188, in <lambda>
-    w = lambda var: window(*f(var)[:4])
-                            ~^^^^^
-  File "/home/runner/work/slabbid-weather-data/slabbid-weather-data/scripts/build.py", line 187, in <lambda>
-    f = lambda var: decode(get(self._url(run, step, var)))
-                           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/slabbid-weather-data/slabbid-weather-data/scripts/build.py", line 58, in get
-    raise IOError("%s: %s" % (url, err))
-OSError: https://dd.weather.gc.ca/20261220/WXO-DD/model_gdps/15km/12/003/20261220T12Z_MSC_GDPS_AirTemp-Min_AGL-2m_LatLon0.15_PT003H.grib2: HTTP 404
+ecmwf complete runs: ['2026122018', '2026122012'] released: ['2026122006', '2026122012']
+ecmwf 2026122018 built in 120s: deepest snow 64.2 in, most rain 8.25, most ice 1.12, top gust 87 mph, coldest -33 F
+    Chippewa Fls  snow   5.6  rain 0.13  ice 0.39  gust  34  low    4
+    Eau Claire    snow   5.9  rain 0.12  ice 0.35  gust  35  low    5
+    Rice Lake     snow   9.6  rain 0.20  ice 0.07  gust  37  low   -1
+    Minneapolis   snow  15.6  rain 0.09  ice 0.00  gust  42  low    4
+    Des Moines    snow   7.9  rain 0.46  ice 0.05  gust  36  low   10
+    Madison       snow   0.8  rain 0.37  ice 0.01  gust  42  low   13
+    Duluth        snow  10.8  rain 0.09  ice 0.00  gust  47  low    7
+ecmwf 2026122018 published 168 files
+ecmwf 2026122012 already published, kept
+gfs complete runs: ['2026122100', '2026122018'] released: ['2026122012', '2026122018']
+gfs 2026122100 built in 17s: deepest snow 71.7 in, most rain 6.76, most ice 1.12, top gust 90 mph, coldest -26 F
+    Chippewa Fls  snow   8.8  rain 0.08  ice 0.00  gust  40  low    8
+    Eau Claire    snow   8.0  rain 0.08  ice 0.00  gust  41  low    9
+    Rice Lake     snow   4.1  rain 0.05  ice 0.00  gust  43  low   10
+    Minneapolis   snow   1.6  rain 0.01  ice 0.00  gust  40  low   15
+    Des Moines    snow   6.0  rain 0.84  ice 0.00  gust  39  low   15
+    Madison       snow   0.2  rain 0.77  ice 0.07  gust  41  low   19
+    Duluth        snow   2.3  rain 0.01  ice 0.00  gust  29  low   13
+gfs 2026122100 published 175 files
+gfs 2026122018 already published, kept
+gem complete runs: ['2026122100', '2026122012'] released: ['2026122000', '2026122012']
+  gem snow units: kg m**-2 grid 0.15 90.0 0.0
+gem 2026122100 built in 170s: deepest snow 94.8 in, most rain 11.01, most ice 2.93, top gust 119 mph, coldest -26 F
+    Chippewa Fls  snow   4.0  rain 1.24  ice 0.00  gust  47  low    7
+    Eau Claire    snow   4.4  rain 1.22  ice 0.00  gust  46  low    7
+    Rice Lake     snow   4.6  rain 1.62  ice 0.02  gust  48  low    7
+    Minneapolis   snow  17.9  rain 0.13  ice 0.00  gust  51  low    5
+    Des Moines    snow   2.7  rain 0.84  ice 0.00  gust  49  low    6
+    Madison       snow   1.3  rain 0.69  ice 0.00  gust  45  low   12
+    Duluth        snow   7.5  rain 0.54  ice 0.00  gust  45  low   12
+gem 2026122100 published 175 files
+gem 2026122012 already published, kept
+latest.json published
