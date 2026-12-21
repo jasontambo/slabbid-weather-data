@@ -37,7 +37,8 @@ NY, NX = int(round((N - S) / D)) + 1, int(round((EAST - W) / D)) + 1
 LEVELS = [1000, 925, 850, 700, 600, 500]
 KINDS = {"snow": {"u": "in", "sc": 10, "off": 0}, "rain": {"u": "in", "sc": 100, "off": 0}, "ice": {"u": "in", "sc": 100, "off": 0},
          "wind": {"u": "mph", "sc": 10, "off": 0}, "cold": {"u": "F", "sc": 10, "off": 600},
-         "windb": {"u": "mph", "sc": 1, "off": 0}, "coldb": {"u": "F", "sc": 1, "off": 100}}
+         "windb": {"u": "mph", "sc": 1, "off": 0}, "coldb": {"u": "F", "sc": 1, "off": 100},
+         "sleet": {"u": "in", "sc": 100, "off": 0}, "chill": {"u": "F", "sc": 10, "off": 600}, "chillb": {"u": "F", "sc": 1, "off": 100}}
 KEEP = 3
 ses = requests.Session()
 ses.mount("https://", requests.adapters.HTTPAdapter(pool_maxsize=16))
@@ -92,6 +93,13 @@ def mm(v, units):
     u = units.strip()
     return v * 1000.0 if u == "m" or u.startswith("m of") else v
 
+def chill(t_k, w_ms):
+    """NWS wind chill (2001 formula, public): deg F from 2 m temperature (K) and 10 m wind (m/s); the plain
+    temperature where the formula doesn't apply (above 50 F or wind under 3 mph)"""
+    t = (t_k - 273.15) * 1.8 + 32; v = np.maximum(0, w_ms) * 2.23694; vp = np.power(np.maximum(v, 0.0001), 0.16)
+    wc = 35.74 + 0.6215 * t - 35.75 * vp + 0.4275 * t * vp
+    return np.where((t <= 50) & (v >= 3), np.minimum(wc, t), t)
+
 def ratio(t):
     return np.maximum(0, np.where(t > 271.16, 12 + 2 * (271.16 - t), 12 + (271.16 - t)))
 
@@ -127,18 +135,20 @@ class ECMWF:
                 if r["param"] in (p if isinstance(p, tuple) else (p,)) and (lv is None or r.get("levelist") == str(lv)): return r
             raise IOError("%s %s missing at step %d" % (p, lv, step))
         g = lambda p, lv=None: window(*self._field(run, "0p25", step, rec(i25, p, lv))[:4])
-        tmax = colmax(g("2t"), [(L, g("t", L)) for L in LEVELS], g("sp") / 100.0)
+        t2 = g("2t"); tmax = colmax(t2, [(L, g("t", L)) for L in LEVELS], g("sp") / 100.0)
+        w10 = np.hypot(g("10u"), g("10v"))
         i1 = self._index(run, "0p1", step, "-sfc")
         pt = nearest(*self._field(run, "0p1", step, rec(i1, "ptype"), "-sfc")[:4])
-        if step == 0: z = np.zeros((NY, NX)); return {"sf": z, "tp": z, "pt": pt, "tx": tmax, "g": None, "tn": None}
+        if step == 0: z = np.zeros((NY, NX)); return {"sf": z, "tp": z, "pt": pt, "tx": tmax, "g": None, "tn": None, "t2": t2, "w10": w10}
         def acc(p):
             v, a, o, d, u = self._field(run, "0p1", step, rec(i1, p), "-sfc"); return mm(window(v, a, o, d), u)
-        return {"sf": acc("sf"), "tp": acc("tp"), "pt": pt, "tx": tmax,
+        return {"sf": acc("sf"), "tp": acc("tp"), "pt": pt, "tx": tmax, "t2": t2, "w10": w10,
                 "g": g(("10fg3", "10fg", "10fg6")), "tn": g(("mn2t3", "mn2t6", "mn2t"))}
     def block(self, a, b):
         isf = np.maximum(0, b["sf"] - a["sf"]); liq = np.maximum(0, (b["tp"] - a["tp"]) - isf)
         frz = np.isin(np.rint(b["pt"]), (3, 12)) | np.isin(np.rint(a["pt"]), (3, 12))
-        return isf, np.where(frz, liq, 0), np.where(frz, 0, liq)
+        pel = ~frz & (np.isin(np.rint(b["pt"]), (8,)) | np.isin(np.rint(a["pt"]), (8,)))   # ECMWF's own type: ice pellets (sleet)
+        return isf, np.where(frz, liq, 0), np.where(frz | pel, 0, liq), np.where(pel, liq, 0)
 
 # ---------------------------------------------------------------- GFS
 class GFS:
@@ -161,13 +171,14 @@ class GFS:
             r = c[-1] if desc is None else c[0]
             return decode(get(self._url(run, step), (r[3], r[4])))
         w = lambda *a: window(*pick(*a)[:4])
-        tmax = colmax(w("TMP", "2 m above ground"), [(L, w("TMP", "%d mb" % L)) for L in LEVELS], w("PRES", "surface") / 100.0)
-        if step == 0: z = np.zeros((NY, NX)); return {"tp": z, "f": None, "tx": tmax, "g": None, "tn": None}
+        t2 = w("TMP", "2 m above ground"); tmax = colmax(t2, [(L, w("TMP", "%d mb" % L)) for L in LEVELS], w("PRES", "surface") / 100.0)
+        w10 = np.hypot(w("UGRD", "10 m above ground"), w("VGRD", "10 m above ground"))
+        if step == 0: z = np.zeros((NY, NX)); return {"tp": z, "f": None, "tx": tmax, "g": None, "tn": None, "t2": t2, "w10": w10}
         fr = {}
         for k in ("CSNOW", "CFRZR", "CICEP", "CRAIN"):
             try: fr[k] = w(k, "surface", r"(hour|day) ave")
             except IOError: fr[k] = w(k, "surface")
-        return {"tp": mm(w("APCP", "surface", r"^0-(%d hour|%s day) acc" % (step, str(step // 24) if step % 24 == 0 else "x")), "kg m**-2"), "f": fr, "tx": tmax,
+        return {"tp": mm(w("APCP", "surface", r"^0-(%d hour|%s day) acc" % (step, str(step // 24) if step % 24 == 0 else "x")), "kg m**-2"), "f": fr, "tx": tmax, "t2": t2, "w10": w10,
                 "g": w("GUST", "surface"), "tn": w("TMIN", "2 m above ground")}
     def block(self, a, b):
         liq = np.maximum(0, b["tp"] - a["tp"]); f = b["f"]
@@ -175,7 +186,8 @@ class GFS:
         tot = s + z + i + r
         cold = b["tx"] < 273.15                        # no type given: by the run's own temperatures
         s = np.where(tot > 0, s / np.maximum(tot, 1e-6), np.where(cold, 1, 0)); z = np.where(tot > 0, z / np.maximum(tot, 1e-6), 0)
-        return liq * s, liq * z, liq * np.maximum(0, 1 - s - z)
+        i = np.where(tot > 0, i / np.maximum(tot, 1e-6), 0)
+        return liq * s, liq * z, liq * np.maximum(0, 1 - s - z - i), liq * i
 
 # ---------------------------------------------------------------- GEM (Canada)
 class GEM:
@@ -187,8 +199,10 @@ class GEM:
     def one(self, run, step):
         f = lambda var: decode(get(self._url(run, step, var)))
         w = lambda var: window(*f(var)[:4])
-        tmax = colmax(w("AirTemp_AGL-2m"), [(L, w("AirTemp_IsbL-%04d" % L)) for L in LEVELS], w("Pressure_Sfc") / 100.0)
-        if step == 0: z = np.zeros((NY, NX)); return {"sn": z, "fz": z, "rn": z, "ip": z, "tx": tmax, "g": None, "tn": None}
+        t2 = w("AirTemp_AGL-2m"); tmax = colmax(t2, [(L, w("AirTemp_IsbL-%04d" % L)) for L in LEVELS], w("Pressure_Sfc") / 100.0)
+        try: w10 = w("WindSpeed_AGL-10m")
+        except IOError: w10 = np.hypot(w("WindU_AGL-10m"), w("WindV_AGL-10m"))
+        if step == 0: z = np.zeros((NY, NX)); return {"sn": z, "fz": z, "rn": z, "ip": z, "tx": tmax, "g": None, "tn": None, "t2": t2, "w10": w10}
         acc = {}
         for k, var in (("sn", "Snow-Accum_Sfc"), ("fz", "FreezingRain-Accum_Sfc"), ("rn", "Rain-Accum_Sfc"), ("ip", "IcePellets-Accum_Sfc")):
             v, a, o, d, u = f(var); acc[k] = mm(window(v, a, o, d), u)
@@ -198,10 +212,10 @@ class GEM:
                 try: return w(v)
                 except IOError: pass
             raise IOError("GEM none of %s at %d" % (vs, step))
-        return dict(acc, tx=tmax, g=first("WindGust-Max_AGL-10m", "WindGust_AGL-10m"), tn=first("AirTemp-Min_AGL-2m", "AirTemp_AGL-2m"))
+        return dict(acc, tx=tmax, t2=t2, w10=w10, g=first("WindGust-Max_AGL-10m", "WindGust_AGL-10m"), tn=first("AirTemp-Min_AGL-2m", "AirTemp_AGL-2m"))
     def block(self, a, b):
         d = lambda k: np.maximum(0, b[k] - a[k])
-        return d("sn"), d("fz"), d("rn") + d("ip")
+        return d("sn"), d("fz"), d("rn"), d("ip")
 
 # ---------------------------------------------------------------- NOAA National Blend of Models (CONUS, Lambert grid)
 class NBM:
@@ -264,7 +278,8 @@ class NBM:
             c = [r for r in recs if r[0] == var and r[1] == lev and r[2] == when and r[3].strip() == ""]
             if not c: raise IOError("NBM %s %s %s missing at f%03d" % (var, lev, when, step))
             v, u = self._grid(get(self._url(run, step), (c[0][4], c[0][5]))); return self._onto(v), u
-        out = {"g": pick("GUST", "10 m above ground", "%d hour fcst" % step)[0], "t": pick("TMP", "2 m above ground", "%d hour fcst" % step)[0]}
+        out = {"g": pick("GUST", "10 m above ground", "%d hour fcst" % step)[0], "t": pick("TMP", "2 m above ground", "%d hour fcst" % step)[0],
+               "w": pick("WIND", "10 m above ground", "%d hour fcst" % step)[0]}
         if step % 6 == 0:
             w = "%d-%d hour acc fcst" % (step - 6, step)
             ap, u1 = pick("APCP", "surface", w); sn, u2 = pick("ASNOW", "surface", w); ic, u3 = pick("FICEAC", "surface", w)
@@ -280,6 +295,7 @@ class NBM:
             gm, tf = z(b["g"]) * 2.23694, np.nan_to_num((b["t"] - 273.15) * 1.8 + 32, nan=200.0)
             acc["wind"] = np.maximum(acc["wind"], gm); acc["cold"] = np.minimum(acc["cold"], tf)
             acc["windb"] = np.maximum(acc["windb"], gm); acc["coldb"] = np.minimum(acc["coldb"], tf)
+            wc = np.nan_to_num(chill(b["t"], b["w"]), nan=200.0); acc["chill"] = np.minimum(acc["chill"], wc); acc["chillb"] = np.minimum(acc["chillb"], wc)
             if s % 6 == 0:
                 snow_in = np.maximum(0, z(b["s"])) / 25.4                          # NOAA's own snowfall (its own snow ratio)
                 ice_in = np.maximum(0, z(b["i"])) / 25.4                           # NOAA's ice accretion
@@ -288,8 +304,8 @@ class NBM:
                 # rain: the liquid that NOAA's blend doesn't put down as snow or ice (snow water from its own snow and its own snow ratio)
                 rain_in = np.maximum(0, liq - np.maximum(0, z(b["s"])) / sr - np.maximum(0, z(b["i"]))) / 25.4
                 acc["snow"] += snow_in; acc["ice"] += ice_in; acc["rain"] += rain_in
-                for k in KINDS: put(k, s, acc[k])
-                acc["windb"] = np.zeros((NY, NX)); acc["coldb"] = np.full((NY, NX), 200.0)
+                for k in KINDS: put(k, s, np.full((NY, NX), 1e9) if k == "sleet" else np.where(self._map[4], acc[k], 1e9))   # outside NOAA Blend's area, and its sleet (not published): no data
+                acc["windb"] = np.zeros((NY, NX)); acc["coldb"] = np.full((NY, NX), 200.0); acc["chillb"] = np.full((NY, NX), 200.0)
         return [s for s in st if s >= 6 and s % 6 == 0]
 
 MODELS = {"ecmwf": ECMWF(), "gfs": GFS(), "gem": GEM(), "nbm": NBM()}
@@ -298,7 +314,8 @@ def build(model, run):
     t0 = time.time(); M = MODELS[model]; st = M.steps(run)
     with ThreadPoolExecutor(8) as ex: got = dict(zip(st, ex.map(lambda s: M.one(run, s), st)))
     Z = lambda: np.zeros((NY, NX))
-    acc = {"snow": Z(), "rain": Z(), "ice": Z(), "wind": Z(), "cold": np.full((NY, NX), 200.0), "windb": Z(), "coldb": np.full((NY, NX), 200.0)}
+    acc = {"snow": Z(), "rain": Z(), "ice": Z(), "wind": Z(), "cold": np.full((NY, NX), 200.0), "windb": Z(), "coldb": np.full((NY, NX), 200.0),
+           "sleet": Z(), "chill": np.full((NY, NX), 200.0), "chillb": np.full((NY, NX), 200.0)}
     od = os.path.join(OUT, model, run); os.makedirs(od, exist_ok=True)
     def put(kind, s, val):
         k = KINDS[kind]; q = np.clip(np.round(val * k["sc"] + k["off"]), 0, 65535).astype("<u2")
@@ -306,23 +323,24 @@ def build(model, run):
     if hasattr(M, "build"): out = M.build(run, put, acc); report(model, run, t0, acc); return out
     for p, s in zip(st, st[1:]):
         a, b = got[p], got[s]
-        sw, ice, rain = M.block(a, b)
-        acc["snow"] += sw / 25.4 * ratio((a["tx"] + b["tx"]) / 2); acc["ice"] += ice / 25.4; acc["rain"] += rain / 25.4
+        sw, ice, rain, slt = M.block(a, b)
+        acc["snow"] += sw / 25.4 * ratio((a["tx"] + b["tx"]) / 2); acc["ice"] += ice / 25.4; acc["rain"] += rain / 25.4; acc["sleet"] += slt / 25.4
+        wc = chill(b["t2"], b["w10"]); acc["chill"] = np.minimum(acc["chill"], wc); acc["chillb"] = np.minimum(acc["chillb"], wc)
         gm, tf = b["g"] * 2.23694, (b["tn"] - 273.15) * 1.8 + 32
         acc["wind"] = np.maximum(acc["wind"], gm); acc["cold"] = np.minimum(acc["cold"], tf)
         acc["windb"] = np.maximum(acc["windb"], gm); acc["coldb"] = np.minimum(acc["coldb"], tf)
         if s % 6 == 0:
             for k in KINDS: put(k, s, acc[k])
-            acc["windb"] = Z(); acc["coldb"] = np.full((NY, NX), 200.0)
+            acc["windb"] = Z(); acc["coldb"] = np.full((NY, NX), 200.0); acc["chillb"] = np.full((NY, NX), 200.0)
     report(model, run, t0, acc)
     return [s for s in st if s >= 6 and s % 6 == 0]
 
 def report(model, run, t0, acc):
-    print("%s %s built in %.0fs: deepest snow %.1f in, most rain %.2f, most ice %.2f, top gust %.0f mph, coldest %.0f F" %
-          (model, run, time.time() - t0, acc["snow"].max(), acc["rain"].max(), acc["ice"].max(), acc["wind"].max(), acc["cold"].min()))
+    print("%s %s built in %.0fs: deepest snow %.1f in, most rain %.2f, most ice %.2f, most sleet %.2f, top gust %.0f mph, coldest %.0f F, lowest chill %.0f F" %
+          (model, run, time.time() - t0, acc["snow"].max(), acc["rain"].max(), acc["ice"].max(), acc["sleet"].max(), acc["wind"].max(), acc["cold"].min(), acc["chill"].min()))
     for n, la, lo in CHECK:
         y, x = int(round((N - la) / D)), int(round((lo - W) / D))
-        print("    %-13s snow %5.1f  rain %.2f  ice %.2f  gust %3.0f  low %4.0f" % (n, acc["snow"][y, x], acc["rain"][y, x], acc["ice"][y, x], acc["wind"][y, x], acc["cold"][y, x]))
+        print("    %-13s snow %5.1f  rain %.2f  ice %.2f  sleet %.2f  gust %3.0f  low %4.0f  chill %4.0f" % (n, acc["snow"][y, x], acc["rain"][y, x], acc["ice"][y, x], acc["sleet"][y, x], acc["wind"][y, x], acc["cold"][y, x], acc["chill"][y, x]))
 
 CHECK = [("Chippewa Fls", 44.94, -91.39), ("Eau Claire", 44.81, -91.50), ("Rice Lake", 45.51, -91.74), ("Minneapolis", 44.98, -93.26),
          ("Des Moines", 41.60, -93.61), ("Madison", 43.07, -89.40), ("Duluth", 46.79, -92.10)]
