@@ -26,12 +26,17 @@ jobs:
           MODELS: ${{ inputs.models || 'ecmwf,gfs,gem' }}
           FORCE: ${{ inputs.force && '1' || '' }}
         run: |
+          set -o pipefail
           pip install -q numpy "eccodes==2.*" requests
           python3 scripts/build.py out 2>&1 | tee report.txt
           tail -40 report.txt > last-report.txt
-      - name: Keep the schedule alive (GitHub pauses schedules in repos with no commits for 60 days)
+      - name: Report kept for the status file
+        if: failure()
+        run: tail -40 report.txt > last-report.txt
+      - name: Keep the schedule alive
+        if: always() (GitHub pauses schedules in repos with no commits for 60 days)
         run: |
-          d=$(date -u +%F); [ "$(cat status.txt 2>/dev/null | head -1)" = "$d" ] && exit 0
+          d=$(date -u +%F)
           { echo "$d"; echo "Last run: $(date -u +%FT%TZ)"; echo; cat last-report.txt; } > status.txt
           git config user.name "storm-totals" && git config user.email "info@slabbidpro.com"
           git add status.txt && git commit -qm "status $d" && git push -q || true

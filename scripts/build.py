@@ -164,9 +164,9 @@ class GFS:
         if step == 0: z = np.zeros((NY, NX)); return {"tp": z, "f": None, "tx": tmax, "g": None, "tn": None}
         fr = {}
         for k in ("CSNOW", "CFRZR", "CICEP", "CRAIN"):
-            try: fr[k] = w(k, "surface", r"hour ave")
+            try: fr[k] = w(k, "surface", r"(hour|day) ave")
             except IOError: fr[k] = w(k, "surface")
-        return {"tp": mm(w("APCP", "surface", r"^0-%d hour acc" % step), "kg m**-2"), "f": fr, "tx": tmax,
+        return {"tp": mm(w("APCP", "surface", r"^0-(%d hour|%s day) acc" % (step, str(step // 24) if step % 24 == 0 else "x")), "kg m**-2"), "f": fr, "tx": tmax,
                 "g": w("GUST", "surface"), "tn": w("TMIN", "2 m above ground")}
     def block(self, a, b):
         liq = np.maximum(0, b["tp"] - a["tp"]); f = b["f"]
