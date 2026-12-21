@@ -43,6 +43,7 @@ ses = requests.Session()
 ses.mount("https://", requests.adapters.HTTPAdapter(pool_maxsize=16))
 
 def get(url, rng=None, tries=6):
+    if "dd.weather.gc.ca" in url: tries = min(tries, 3)
     err = None
     for i in range(tries):
         try:
@@ -192,7 +193,12 @@ class GEM:
         for k, var in (("sn", "Snow-Accum_Sfc"), ("fz", "FreezingRain-Accum_Sfc"), ("rn", "Rain-Accum_Sfc"), ("ip", "IcePellets-Accum_Sfc")):
             v, a, o, d, u = f(var); acc[k] = mm(window(v, a, o, d), u)
             if step == 24 and k == "sn": print("  gem snow units:", u, "grid", d, a, o)
-        return dict(acc, tx=tmax, g=w("WindGust-Max_AGL-10m"), tn=w("AirTemp-Min_AGL-2m"))
+        def first(*vs):
+            for v in vs:
+                try: return w(v)
+                except IOError: pass
+            raise IOError("GEM none of %s at %d" % (vs, step))
+        return dict(acc, tx=tmax, g=first("WindGust-Max_AGL-10m", "WindGust_AGL-10m"), tn=first("AirTemp-Min_AGL-2m", "AirTemp_AGL-2m"))
     def block(self, a, b):
         d = lambda k: np.maximum(0, b[k] - a[k])
         return d("sn"), d("fz"), d("rn") + d("ip")
