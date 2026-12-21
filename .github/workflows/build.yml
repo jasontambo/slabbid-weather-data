@@ -33,8 +33,8 @@ jobs:
       - name: Report kept for the status file
         if: failure()
         run: tail -40 report.txt > last-report.txt
-      - name: Keep the schedule alive
-        if: always() (GitHub pauses schedules in repos with no commits for 60 days)
+      - name: Keep the schedule alive (GitHub pauses schedules in repos with no commits for 60 days)
+        if: always()
         run: |
           d=$(date -u +%F)
           { echo "$d"; echo "Last run: $(date -u +%FT%TZ)"; echo; cat last-report.txt; } > status.txt
