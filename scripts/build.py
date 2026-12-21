@@ -266,7 +266,7 @@ class NBM:
             w = "%d-%d hour acc fcst" % (step - 6, step)
             ap, u1 = pick("APCP", "surface", w); sn, u2 = pick("ASNOW", "surface", w); ic, u3 = pick("FICEAC", "surface", w)
             out["r"] = pick("SNOWLR", "surface", "%d hour fcst" % step)[0]
-            out["p"] = mm(ap, u1); out["s"] = sn * (1000.0 if u2.strip().startswith("m") else 1.0); out["i"] = ic * (1000.0 if u3.strip().startswith("m") else 1.0)
+            out["p"] = mm(ap, u1); out["s"] = sn * 1000.0; out["i"] = ic   # NBM: ASNOW in metres (eccodes says "unknown"), FICEAC in mm (kg m-2); checked on the Dec 21 2026 runs
             if step == 24: print("  nbm units: APCP %s, ASNOW %s, FICEAC %s" % (u1, u2, u3))
         return out
     def build(self, run, put, acc):
