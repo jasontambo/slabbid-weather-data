@@ -1,6 +1,9 @@
 2026-12-21
-Last run: 2026-12-21T17:33:38Z
+Last run: 2026-12-21T18:05:28Z
 
+gem complete runs: ['2026122112', '2026122100'] released: []
+  gem snow units: kg m**-2 grid 0.15 90.0 0.0
+gem 2026122112 built in 67s: deepest snow 86.7 in, most rain 9.98, most ice 2.62, most sleet 1.19, top gust 119 mph, coldest -27 F, lowest chill -39 F
     Chippewa Fls  snow  10.7  rain 0.52  ice 0.00  sleet 0.00  gust  49  low    5  chill  -10
     Eau Claire    snow  10.5  rain 0.49  ice 0.00  sleet 0.00  gust  47  low    5  chill  -10
     Rice Lake     snow  12.6  rain 0.32  ice 0.01  sleet 0.00  gust  52  low    8  chill   -8
@@ -10,34 +13,13 @@ Last run: 2026-12-21T17:33:38Z
     Duluth        snow   9.0  rain 0.12  ice 0.00  sleet 0.00  gust  51  low   11  chill   -2
 gem 2026122112 published 250 files
   gem snow units: kg m**-2 grid 0.15 90.0 0.0
-FAILED gem OSError("https://dd.weather.gc.ca/20261221/WXO-DD/model_gdps/15km/00/141/20261221T00Z_MSC_GDPS_IcePellets-Accum_Sfc_LatLon0.15_PT141H.grib2: HTTPSConnectionPool(host='dd.weather.gc.ca', port=443): Max retries exceeded with url: /20261221/WXO-DD/model_gdps/15km/00/141/20261221T00Z_MSC_GDPS_IcePellets-Accum_Sfc_LatLon0.15_PT141H.grib2 (Caused by ConnectTimeoutError(<HTTPSConnection(host='dd.weather.gc.ca', port=443) at 0x7f4f4e12e850>, 'Connection to dd.weather.gc.ca timed out. (connect timeout=90)'))")
-nbm complete runs: ['2026122112', '2026122106'] released: []
-  nbm grid check 44.94,-91.39 -> file point 44.907,-91.406
-  nbm grid check 30.00,-100.00 -> file point 30.010,-99.993
-  nbm grid check 48.00,-120.00 -> file point 47.994,-119.988
-  nbm units: APCP kg m**-2, ASNOW unknown, FICEAC unknown
-  nbm units: APCP kg m**-2, ASNOW unknown, FICEAC unknown
-nbm 2026122112 built in 19s: deepest snow 78.0 in, most rain 8.27, most ice 0.27, most sleet 0.00, top gust 93 mph, coldest -20 F, lowest chill -52 F
-    Chippewa Fls  snow   3.4  rain 0.62  ice 0.01  sleet 0.00  gust  34  low    9  chill   -5
-    Eau Claire    snow   3.6  rain 0.61  ice 0.01  sleet 0.00  gust  34  low    9  chill   -3
-    Rice Lake     snow   5.9  rain 0.37  ice 0.02  sleet 0.00  gust  35  low    7  chill   -6
-    Minneapolis   snow   7.1  rain 0.23  ice 0.00  sleet 0.00  gust  38  low   10  chill   -4
-    Des Moines    snow   4.2  rain 0.74  ice 0.00  sleet 0.00  gust  35  low   14  chill    1
-    Madison       snow   0.1  rain 0.48  ice 0.00  sleet 0.00  gust  38  low   20  chill    4
-    Duluth        snow   7.0  rain 0.21  ice 0.00  sleet 0.00  gust  47  low   11  chill   -5
-nbm 2026122112 published 250 files
-  nbm units: APCP kg m**-2, ASNOW unknown, FICEAC unknown
-  nbm units: APCP kg m**-2, ASNOW unknown, FICEAC unknown
-nbm 2026122106 built in 20s: deepest snow 76.2 in, most rain 5.75, most ice 0.34, most sleet 0.00, top gust 94 mph, coldest -20 F, lowest chill -52 F
-    Chippewa Fls  snow   5.1  rain 0.34  ice 0.01  sleet 0.00  gust  34  low    8  chill   -7
-    Eau Claire    snow   5.5  rain 0.32  ice 0.01  sleet 0.00  gust  34  low    8  chill   -5
-    Rice Lake     snow   8.9  rain 0.19  ice 0.01  sleet 0.00  gust  35  low    7  chill   -8
-    Minneapolis   snow   7.3  rain 0.16  ice 0.00  sleet 0.00  gust  37  low   10  chill   -6
-    Des Moines    snow   4.6  rain 0.50  ice 0.01  sleet 0.00  gust  34  low   14  chill    1
-    Madison       snow   0.3  rain 0.50  ice 0.00  sleet 0.00  gust  38  low   20  chill    4
-    Duluth        snow   8.0  rain 0.16  ice 0.00  sleet 0.00  gust  47  low   10  chill   -7
-nbm 2026122106 published 250 files
+gem 2026122100 built in 67s: deepest snow 94.8 in, most rain 11.01, most ice 2.93, most sleet 0.67, top gust 119 mph, coldest -26 F, lowest chill -39 F
+    Chippewa Fls  snow   4.0  rain 1.24  ice 0.00  sleet 0.00  gust  47  low    7  chill   -6
+    Eau Claire    snow   4.4  rain 1.22  ice 0.00  sleet 0.00  gust  46  low    7  chill   -6
+    Rice Lake     snow   4.6  rain 1.62  ice 0.02  sleet 0.00  gust  48  low    7  chill   -5
+    Minneapolis   snow  17.9  rain 0.13  ice 0.00  sleet 0.00  gust  51  low    5  chill   -4
+    Des Moines    snow   2.7  rain 0.82  ice 0.00  sleet 0.02  gust  49  low    6  chill   -7
+    Madison       snow   1.3  rain 0.69  ice 0.00  sleet 0.00  gust  45  low   12  chill   -3
+    Duluth        snow   7.5  rain 0.54  ice 0.00  sleet 0.00  gust  45  low   12  chill   -1
+gem 2026122100 published 250 files
 latest.json published
-removed gem 2026122000
-removed gfs 2026122018
-failed this hour: ['gem']
