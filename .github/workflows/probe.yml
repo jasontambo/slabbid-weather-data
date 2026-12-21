@@ -1,5 +1,6 @@
 name: Probe NOAA Blend
 on: { workflow_dispatch: {} }
+permissions: { contents: write }
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -7,6 +8,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - env: { MODELS: nbm, FORCE: "1", GH_TOKEN: "${{ github.token }}" }
-        run: pip install -q numpy "eccodes==2.*" requests && python3 scripts/build.py out; ls out/nbm
-      - uses: actions/upload-artifact@v4
-        with: { name: nbm, path: out/nbm, retention-days: 2 }
+        run: |
+          pip install -q numpy "eccodes==2.*" requests matplotlib && python3 scripts/build.py out && mkdir -p probe && python3 scripts/probe_render.py
+          git config user.name probe && git config user.email info@slabbidpro.com
+          git checkout -q --orphan probe-out && git rm -rqf --cached . && git add -f probe/*.png && git commit -qm probe && git push -qf origin probe-out
