@@ -248,6 +248,15 @@ def released():
     except RuntimeError as e: print(e)
     return out
 
+def from_releases(model, runs):
+    """which hours a published run has, read back from its release (when latest.json missed it)"""
+    info = {"runs": [], "steps": {}}
+    for r in runs:
+        names = gh("release", "view", "%s-%s" % (model, r), "-R", REPO, "--json", "assets", "-q", ".assets[].name").split()
+        st = sorted({int(n.split(".")[0]) for n in names if re.match(r"^\d+\.bin\.gz$", n)})
+        if st: info["runs"].append(r); info["steps"][r] = st
+    print(model, "read back from releases:", info["runs"]); return info
+
 def main():
     now = dt.datetime.now(dt.timezone.utc); h = now.replace(minute=0, second=0, microsecond=0, hour=now.hour // 6 * 6)
     have = {} if FORCE else released()
@@ -264,7 +273,11 @@ def main():
             if len(runs) == 2: break
         print(model, "complete runs:", runs, "released:", sorted(have.get(model, []))[-4:])
         if not runs: continue
-        if runs[0] in have.get(model, set()) and not FORCE: print(model, "nothing new"); continue
+        if runs[0] in have.get(model, set()) and not FORCE:
+            print(model, "nothing new")
+            if model not in models or (models[model].get("runs") or [None])[0] != runs[0]:
+                models[model] = from_releases(model, [r for r in runs if r in have.get(model, set())]); changed = True
+            continue
         info = {"runs": [], "steps": {}}
         for r in runs:
             if r in have.get(model, set()) and not FORCE:
