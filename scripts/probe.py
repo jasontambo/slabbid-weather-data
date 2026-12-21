@@ -1,8 +1,12 @@
 import re, requests, datetime as dt, json
 now = dt.datetime.now(dt.timezone.utc)
 # Canadian GDPS: today's 12Z or 00Z folder, hours 006 and 150
+print("root:", re.findall(r'href="([^"]+/)"', requests.get("https://dd.weather.gc.ca/", timeout=60).text)[:30])
+print("15km:", re.findall(r'href="([^"]+/)"', requests.get("https://dd.weather.gc.ca/today/model_gdps/15km/", timeout=60).text)[:30])
+y = (now - dt.timedelta(days=1)).strftime("%Y%m%d")
+print("dated:", requests.get(f"https://dd.weather.gc.ca/{y}/WXO-DD/model_gdps/15km/", timeout=60).status_code, re.findall(r'href="([^"]+/)"', requests.get(f"https://dd.weather.gc.ca/{y}/WXO-DD/model_gdps/15km/", timeout=60).text)[:10])
 for hh in ("12", "00"):
-    b = f"https://dd.weather.gc.ca/today/model_gdps/15km/{hh}/"
+    b = f"https://dd.weather.gc.ca/{y}/WXO-DD/model_gdps/15km/{hh}/"
     r = requests.get(b + "006/", timeout=60)
     if not r.ok: print(b, r.status_code); continue
     names = sorted(set(re.findall(r'href="([^"]+\.grib2)"', r.text)))
@@ -11,8 +15,8 @@ for hh in ("12", "00"):
     hrs = sorted(set(re.findall(r'href="(\d{3})/"', requests.get(b, timeout=60).text))); print("hours:", hrs[:6], "...", hrs[-6:], len(hrs))
     break
 # GFS 12Z or 06Z idx at f006, f012, f150
-ymd = now.strftime("%Y%m%d")
-for z in ("12", "06", "00"):
+ymd = (now - dt.timedelta(days=1)).strftime("%Y%m%d")
+for z in ("18", "12", "06", "00"):
     u = f"https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.{ymd}/{z}/atmos/gfs.t{z}z.pgrb2.0p25.f150.idx"
     if requests.head(u, timeout=30).ok:
         for f in ("006", "009", "012", "150"):
