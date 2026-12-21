@@ -30,7 +30,7 @@ import numpy as np, requests, eccodes as ec
 OUT = sys.argv[1] if len(sys.argv) > 1 else "out"
 REPO = os.environ.get("GITHUB_REPOSITORY", "jasontambo/slabbid-weather-data")
 PUBLISH = os.environ.get("PUBLISH") == "1"
-ONLY = [m for m in os.environ.get("MODELS", "ecmwf,gfs,gem").split(",") if m]
+ONLY = [m for m in os.environ.get("MODELS", "ecmwf,gfs,gem,nbm").split(",") if m]
 FORCE = os.environ.get("FORCE") == "1"
 N, S, W, EAST, D = 53.0, 24.0, -125.0, -66.5, 0.1
 NY, NX = int(round((N - S) / D)) + 1, int(round((EAST - W) / D)) + 1
@@ -203,7 +203,93 @@ class GEM:
         d = lambda k: np.maximum(0, b[k] - a[k])
         return d("sn"), d("fz"), d("rn") + d("ip")
 
-MODELS = {"ecmwf": ECMWF(), "gfs": GFS(), "gem": GEM()}
+# ---------------------------------------------------------------- NOAA National Blend of Models (CONUS, Lambert grid)
+class NBM:
+    """NOAA's own blend, shown as NOAA publishes it: its own snowfall (ASNOW), precipitation (APCP), ice accretion
+    (FICEAC), gusts and 2 m temperature. Mixer only reads it onto the 0.1 degree map grid; nothing is re-weighted."""
+    name = "nbm"
+    ROOT = "https://noaa-nbm-grib2-pds.s3.amazonaws.com"
+    def steps(self, run): return list(range(0, 151, 3))
+    def _url(self, run, step): return "%s/blend.%s/%s/core/blend.t%sz.core.f%03d.co.grib2" % (self.ROOT, run[:8], run[8:], run[8:], step)
+    def ready(self, run): return exists(self._url(run, 150) + ".idx")
+    _map = None
+    def _grid(self, raw):
+        g = ec.codes_new_from_message(raw)
+        try:
+            q = {k: ec.codes_get(g, k) for k in ("Nx", "Ny", "LaDInDegrees", "LoVInDegrees", "Latin1InDegrees", "latitudeOfFirstGridPointInDegrees",
+                                                  "longitudeOfFirstGridPointInDegrees", "DxInMetres", "DyInMetres", "jScansPositively", "units")}
+            v = ec.codes_get_values(g).reshape(q["Ny"], q["Nx"]); miss = ec.codes_get(g, "missingValue")
+            if self._map is None: self._map = self._mapping(q, g)
+        finally: ec.codes_release(g)
+        v = np.where(v == miss, np.nan, v)
+        return v, q["units"]
+    def _mapping(self, q, g):
+        R = 6371200.0; p1 = np.radians(q["Latin1InDegrees"]); lo0 = np.radians(q["LoVInDegrees"]); la0 = np.radians(q["LaDInDegrees"])
+        n = np.sin(p1); F = np.cos(p1) * np.tan(np.pi / 4 + p1 / 2) ** n / n
+        rho = lambda la: R * F / np.tan(np.pi / 4 + la / 2) ** n
+        def xy(la, lo):
+            t = n * (((lo - lo0) + np.pi) % (2 * np.pi) - np.pi); r = rho(la)
+            return r * np.sin(t), rho(la0) - r * np.cos(t)
+        x1, y1 = xy(np.radians(q["latitudeOfFirstGridPointInDegrees"]), np.radians(q["longitudeOfFirstGridPointInDegrees"]))
+        la = np.radians(N - np.arange(NY) * D)[:, None]; lo = np.radians(W + np.arange(NX) * D)[None, :]
+        x, y = xy(la, lo); fi = (x - x1) / q["DxInMetres"]; fj = (y - y1) / q["DyInMetres"]
+        if not q["jScansPositively"]: fj = -fj
+        # check the projection against the file's own coordinates at a few points
+        lats = ec.codes_get_array(g, "latitudes").reshape(q["Ny"], q["Nx"]); lons = ec.codes_get_array(g, "longitudes").reshape(q["Ny"], q["Nx"])
+        for (a, b) in ((44.94, -91.39), (30.0, -100.0), (48.0, -120.0)):
+            yy, xx = int(round((N - a) / D)), int(round((b - W) / D)); i, j = int(round(fi[yy, xx])), int(round(fj[yy, xx]))
+            print("  nbm grid check %.2f,%.2f -> file point %.3f,%.3f" % (a, b, lats[j, i], (lons[j, i] + 180) % 360 - 180))
+            if abs(lats[j, i] - a) > 0.05 or abs(((lons[j, i] - b + 180) % 360) - 180) > 0.05: raise IOError("NBM projection check failed")
+        ok = (fi >= 0) & (fj >= 0) & (fi <= q["Nx"] - 1) & (fj <= q["Ny"] - 1)
+        i0 = np.clip(np.floor(fi).astype(int), 0, q["Nx"] - 2); j0 = np.clip(np.floor(fj).astype(int), 0, q["Ny"] - 2)
+        return (i0, j0, np.clip(fi - i0, 0, 1), np.clip(fj - j0, 0, 1), ok)
+    def _onto(self, v):
+        i0, j0, fx, fy, ok = self._map
+        a, b, c, e = v[j0, i0], v[j0, i0 + 1], v[j0 + 1, i0], v[j0 + 1, i0 + 1]
+        out = (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + e * fx) * fy
+        return np.where(ok, out, np.nan)
+    def one(self, run, step):
+        if step == 0: return None
+        lines = get(self._url(run, step) + ".idx").decode().splitlines()
+        recs = []
+        for i, l in enumerate(lines):
+            p = l.split(":")
+            if len(p) < 6: continue
+            end = int(lines[i + 1].split(":")[1]) - 1 if i + 1 < len(lines) else None
+            recs.append((p[3], p[4], p[5], ":".join(p[6:]), int(p[1]), end))
+        def pick(var, lev, when):
+            c = [r for r in recs if r[0] == var and r[1] == lev and r[2] == when and r[3].strip() == ""]
+            if not c: raise IOError("NBM %s %s %s missing at f%03d" % (var, lev, when, step))
+            v, u = self._grid(get(self._url(run, step), (c[0][4], c[0][5]))); return self._onto(v), u
+        out = {"g": pick("GUST", "10 m above ground", "%d hour fcst" % step)[0], "t": pick("TMP", "2 m above ground", "%d hour fcst" % step)[0]}
+        if step % 6 == 0:
+            w = "%d-%d hour acc fcst" % (step - 6, step)
+            ap, u1 = pick("APCP", "surface", w); sn, u2 = pick("ASNOW", "surface", w); ic, u3 = pick("FICEAC", "surface", w)
+            out["r"] = pick("SNOWLR", "surface", "%d hour fcst" % step)[0]
+            out["p"] = mm(ap, u1); out["s"] = sn * (1000.0 if u2.strip().startswith("m") else 1.0); out["i"] = ic * (1000.0 if u3.strip().startswith("m") else 1.0)
+            if step == 24: print("  nbm units: APCP %s, ASNOW %s, FICEAC %s" % (u1, u2, u3))
+        return out
+    def build(self, run, put, acc):
+        st = self.steps(run)
+        with ThreadPoolExecutor(8) as ex: got = dict(zip(st[1:], ex.map(lambda s: self.one(run, s), st[1:])))
+        for s in st[1:]:
+            b = got[s]; z = lambda v: np.nan_to_num(v, nan=0.0)
+            gm, tf = z(b["g"]) * 2.23694, np.nan_to_num((b["t"] - 273.15) * 1.8 + 32, nan=200.0)
+            acc["wind"] = np.maximum(acc["wind"], gm); acc["cold"] = np.minimum(acc["cold"], tf)
+            acc["windb"] = np.maximum(acc["windb"], gm); acc["coldb"] = np.minimum(acc["coldb"], tf)
+            if s % 6 == 0:
+                snow_in = np.maximum(0, z(b["s"])) / 25.4                          # NOAA's own snowfall (its own snow ratio)
+                ice_in = np.maximum(0, z(b["i"])) / 25.4                           # NOAA's ice accretion
+                sr = np.clip(np.nan_to_num(b["r"], nan=10.0), 3.0, 40.0)            # NOAA's own snow-to-liquid ratio
+                liq = np.maximum(0, z(b["p"]))
+                # rain: the liquid that NOAA's blend doesn't put down as snow or ice (snow water from its own snow and its own snow ratio)
+                rain_in = np.maximum(0, liq - np.maximum(0, z(b["s"])) / sr - np.maximum(0, z(b["i"]))) / 25.4
+                acc["snow"] += snow_in; acc["ice"] += ice_in; acc["rain"] += rain_in
+                for k in KINDS: put(k, s, acc[k])
+                acc["windb"] = np.zeros((NY, NX)); acc["coldb"] = np.full((NY, NX), 200.0)
+        return [s for s in st if s >= 6 and s % 6 == 0]
+
+MODELS = {"ecmwf": ECMWF(), "gfs": GFS(), "gem": GEM(), "nbm": NBM()}
 
 def build(model, run):
     t0 = time.time(); M = MODELS[model]; st = M.steps(run)
@@ -214,6 +300,7 @@ def build(model, run):
     def put(kind, s, val):
         k = KINDS[kind]; q = np.clip(np.round(val * k["sc"] + k["off"]), 0, 65535).astype("<u2")
         with gzip.GzipFile(os.path.join(od, ("%d.bin.gz" % s) if kind == "snow" else "%s-%d.bin.gz" % (kind, s)), "wb", 9, mtime=0) as f: f.write(q.tobytes())
+    if hasattr(M, "build"): out = M.build(run, put, acc); report(model, run, t0, acc); return out
     for p, s in zip(st, st[1:]):
         a, b = got[p], got[s]
         sw, ice, rain = M.block(a, b)
@@ -224,12 +311,15 @@ def build(model, run):
         if s % 6 == 0:
             for k in KINDS: put(k, s, acc[k])
             acc["windb"] = Z(); acc["coldb"] = np.full((NY, NX), 200.0)
+    report(model, run, t0, acc)
+    return [s for s in st if s >= 6 and s % 6 == 0]
+
+def report(model, run, t0, acc):
     print("%s %s built in %.0fs: deepest snow %.1f in, most rain %.2f, most ice %.2f, top gust %.0f mph, coldest %.0f F" %
           (model, run, time.time() - t0, acc["snow"].max(), acc["rain"].max(), acc["ice"].max(), acc["wind"].max(), acc["cold"].min()))
     for n, la, lo in CHECK:
         y, x = int(round((N - la) / D)), int(round((lo - W) / D))
         print("    %-13s snow %5.1f  rain %.2f  ice %.2f  gust %3.0f  low %4.0f" % (n, acc["snow"][y, x], acc["rain"][y, x], acc["ice"][y, x], acc["wind"][y, x], acc["cold"][y, x]))
-    return [s for s in st if s >= 6 and s % 6 == 0]
 
 CHECK = [("Chippewa Fls", 44.94, -91.39), ("Eau Claire", 44.81, -91.50), ("Rice Lake", 45.51, -91.74), ("Minneapolis", 44.98, -93.26),
          ("Des Moines", 41.60, -93.61), ("Madison", 43.07, -89.40), ("Duluth", 46.79, -92.10)]
@@ -243,7 +333,7 @@ def released():
     out = {}
     try:
         for l in gh("release", "list", "-R", REPO, "-L", "200", "--json", "tagName", "-q", ".[].tagName").split():
-            m = re.match(r"^(ecmwf|gfs|gem)-(\d{10})$", l)
+            m = re.match(r"^(ecmwf|gfs|gem|nbm)-(\d{10})$", l)
             if m: out.setdefault(m.group(1), set()).add(m.group(2))
     except RuntimeError as e: print(e)
     return out
@@ -311,5 +401,5 @@ def main():
                 if r not in keep.get(m, set()): gh("release", "delete", "%s-%s" % (m, r), "-R", REPO, "--yes", "--cleanup-tag", check=False); print("removed", m, r)
     if failed: print("failed this hour:", failed); sys.exit(1)
 
-CREDIT = {"ecmwf": "ECMWF open data, CC BY 4.0", "gfs": "NOAA GFS, public domain", "gem": "Environment and Climate Change Canada, Open Government Licence - Canada"}
+CREDIT = {"nbm": "NOAA National Blend of Models, public domain", "ecmwf": "ECMWF open data, CC BY 4.0", "gfs": "NOAA GFS, public domain", "gem": "Environment and Climate Change Canada, Open Government Licence - Canada"}
 main()
