@@ -7,8 +7,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - env: { MODELS: nbm, FORCE: "1", GH_TOKEN: "${{ github.token }}" }
-        run: |
-          pip install -q numpy "eccodes==2.*" requests matplotlib && python3 scripts/build.py out && mkdir -p probe && python3 scripts/probe_render.py
+      - run: |
+          pip install -q numpy "eccodes==2.*" requests matplotlib && python3 scripts/probe_nbm.py
           git config user.name probe && git config user.email info@slabbidpro.com
           git checkout -q --orphan probe-out && git rm -rqf --cached . && git add -f probe/*.png && git commit -qm probe && git push -qf origin probe-out
