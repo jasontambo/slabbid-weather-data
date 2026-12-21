@@ -220,7 +220,7 @@ class NBM:
             q = {k: ec.codes_get(g, k) for k in ("Nx", "Ny", "LaDInDegrees", "LoVInDegrees", "Latin1InDegrees", "latitudeOfFirstGridPointInDegrees",
                                                   "longitudeOfFirstGridPointInDegrees", "DxInMetres", "DyInMetres", "jScansPositively", "units")}
             v = ec.codes_get_values(g).reshape(q["Ny"], q["Nx"]); miss = ec.codes_get(g, "missingValue")
-            if ec.codes_get(g, "alternativeRowScanning"): v = v.copy(); v[1::2] = v[1::2, ::-1]   # NBM stores every other row backwards
+            if ec.codes_get(g, "alternativeRowScanning"): v = v.copy(); v[1::2] = v[1::2, ::-1]   # NBM stores every other row backwards (eccodes' latitudes/longitudes already allow for it, its values don't)
             with self._lock:
                 if self._map is None: self._map = self._mapping(q, g)
         finally: ec.codes_release(g)
@@ -239,7 +239,6 @@ class NBM:
         if not q["jScansPositively"]: fj = -fj
         # check the projection against the file's own coordinates at a few points
         lats = ec.codes_get_array(g, "latitudes").reshape(q["Ny"], q["Nx"]); lons = ec.codes_get_array(g, "longitudes").reshape(q["Ny"], q["Nx"])
-        if ec.codes_get(g, "alternativeRowScanning"): lats, lons = lats.copy(), lons.copy(); lats[1::2] = lats[1::2, ::-1]; lons[1::2] = lons[1::2, ::-1]
         for (a, b) in ((44.94, -91.39), (30.0, -100.0), (48.0, -120.0)):
             yy, xx = int(round((N - a) / D)), int(round((b - W) / D)); i, j = int(round(fi[yy, xx])), int(round(fj[yy, xx]))
             print("  nbm grid check %.2f,%.2f -> file point %.3f,%.3f" % (a, b, lats[j, i], (lons[j, i] + 180) % 360 - 180))
