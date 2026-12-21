@@ -1,8 +1,0 @@
-name: Probe
-on: { push: { paths: ["scripts/probe.py"] }, workflow_dispatch: {} }
-jobs:
-  p:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: pip install -q requests && python3 scripts/probe.py
