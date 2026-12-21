@@ -399,8 +399,10 @@ def main():
               info["steps"][r] = build(model, r); info["runs"].append(r)
               if PUBLISH:
                   tag = "%s-%s" % (model, r); files = sorted(os.listdir(os.path.join(OUT, model, r)))
-                  gh("release", "delete", tag, "-R", REPO, "--yes", "--cleanup-tag", check=False)
-                  gh("release", "create", tag, "-R", REPO, "--title", tag, "--notes", "Storm totals files, %s run %s. Data: %s." % (model.upper(), r, CREDIT[model]), "--latest=false")
+                  # never delete a live release first: the apps may be reading it. Make it if it isn't there, then
+                  # replace its files in place (a rebuild of a published run swaps each file, no gap)
+                  if gh("release", "view", tag, "-R", REPO, "--json", "tagName", check=False).strip() == "":
+                      gh("release", "create", tag, "-R", REPO, "--title", tag, "--notes", "Storm totals files, %s run %s. Data: %s." % (model.upper(), r, CREDIT[model]), "--latest=false")
                   for i in range(0, len(files), 40):
                       gh("release", "upload", tag, "-R", REPO, "--clobber", *[os.path.join(OUT, model, r, f) for f in files[i:i + 40]])
                   print(model, r, "published", len(files), "files")
