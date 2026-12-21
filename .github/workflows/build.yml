@@ -1,4 +1,4 @@
-# Storm totals data for the SlabBid apps. Runs every hour: each forecast (ECMWF, GFS, Canadian GDPS) is built once per
+# Storm totals data for the SlabBid apps. Runs every hour: each forecast (ECMWF, GFS, Canadian GDPS, NOAA National Blend) is built once per
 # new run, published as a GitHub release, then latest.json is updated. An hour with nothing new ends in about a minute.
 name: Storm totals data
 on:
@@ -6,7 +6,7 @@ on:
     - cron: "25 * * * *"
   workflow_dispatch:
     inputs:
-      models: { description: "Which forecasts (ecmwf,gfs,gem)", default: "ecmwf,gfs,gem" }
+      models: { description: "Which forecasts (ecmwf,gfs,gem,nbm)", default: "ecmwf,gfs,gem,nbm" }
       force: { description: "Build the newest runs again even if published", type: boolean, default: false }
 permissions:
   contents: write
@@ -23,7 +23,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PUBLISH: "1"
-          MODELS: ${{ inputs.models || 'ecmwf,gfs,gem' }}
+          MODELS: ${{ inputs.models || 'ecmwf,gfs,gem,nbm' }}
           FORCE: ${{ inputs.force && '1' || '' }}
         run: |
           set -o pipefail
