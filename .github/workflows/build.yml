@@ -1,0 +1,37 @@
+# Storm totals data for the SlabBid apps. Runs every hour: each forecast (ECMWF, GFS, Canadian GDPS) is built once per
+# new run, published as a GitHub release, then latest.json is updated. An hour with nothing new ends in about a minute.
+name: Storm totals data
+on:
+  schedule:
+    - cron: "25 * * * *"
+  workflow_dispatch:
+    inputs:
+      models: { description: "Which forecasts (ecmwf,gfs,gem)", default: "ecmwf,gfs,gem" }
+      force: { description: "Build the newest runs again even if published", type: boolean, default: false }
+permissions:
+  contents: write
+concurrency:
+  group: storm-totals
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: "1"
+          MODELS: ${{ inputs.models || 'ecmwf,gfs,gem' }}
+          FORCE: ${{ inputs.force && '1' || '' }}
+        run: |
+          pip install -q numpy "eccodes==2.*" requests
+          python3 scripts/build.py out 2>&1 | tee report.txt
+          tail -40 report.txt > last-report.txt
+      - name: Keep the schedule alive (GitHub pauses schedules in repos with no commits for 60 days)
+        run: |
+          d=$(date -u +%F); [ "$(cat status.txt 2>/dev/null | head -1)" = "$d" ] && exit 0
+          { echo "$d"; echo "Last run: $(date -u +%FT%TZ)"; echo; cat last-report.txt; } > status.txt
+          git config user.name "storm-totals" && git config user.email "info@slabbidpro.com"
+          git add status.txt && git commit -qm "status $d" && git push -q || true
