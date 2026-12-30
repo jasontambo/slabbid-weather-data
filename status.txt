@@ -1,43 +1,43 @@
-2026-12-29
-Last run: 2026-12-29T23:55:53Z
+2026-12-30
+Last run: 2026-12-30T06:59:00Z
 
-    Rice Lake     snow   0.0  rain 0.09  ice 0.00  sleet 0.00  gust  29  low   18  chill   12
-    Minneapolis   snow   0.3  rain 0.28  ice 0.00  sleet 0.00  gust  29  low   21  chill   14
-    Des Moines    snow   0.0  rain 0.86  ice 0.00  sleet 0.00  gust  35  low   24  chill   20
-    Madison       snow   0.0  rain 0.14  ice 0.00  sleet 0.00  gust  29  low   25  chill   20
-    Duluth        snow   0.4  rain 0.04  ice 0.01  sleet 0.00  gust  33  low   22  chill   18
-ecmwf 2026122912 published 250 files
-ecmwf 2026122906 already published, kept
-gfs complete runs: ['2026122918', '2026122912'] released: ['2026122900', '2026122906', '2026122912']
-gfs 2026122918 built in 20s: deepest snow 198.3 in, most rain 12.09, most ice 1.00, most sleet 0.17, top gust 80 mph, coldest -26 F, lowest chill -36 F
-    Chippewa Fls  snow   0.0  rain 0.03  ice 0.00  sleet 0.00  gust  42  low   22  chill   19
-    Eau Claire    snow   0.0  rain 0.03  ice 0.00  sleet 0.00  gust  42  low   22  chill   19
-    Rice Lake     snow   0.0  rain 0.01  ice 0.00  sleet 0.00  gust  41  low   18  chill   13
-    Minneapolis   snow   0.0  rain 0.29  ice 0.00  sleet 0.00  gust  40  low   26  chill   20
-    Des Moines    snow   0.0  rain 1.59  ice 0.00  sleet 0.00  gust  47  low   27  chill   22
-    Madison       snow   0.0  rain 0.07  ice 0.00  sleet 0.00  gust  40  low   28  chill   21
-    Duluth        snow   0.1  rain 0.01  ice 0.00  sleet 0.00  gust  25  low   22  chill   18
-gfs 2026122918 published 240 files
-gfs 2026122912 already published, kept
-gem complete runs: ['2026122912', '2026122900'] released: ['2026122812', '2026122900', '2026122912']
-gem nothing new
-nbm complete runs: ['2026122918', '2026122912'] released: ['2026122900', '2026122906', '2026122912']
+    Rice Lake     snow   0.0  rain 0.88  ice 0.00  sleet 0.00  gust  44  low   17  chill   14
+    Minneapolis   snow   0.0  rain 0.71  ice 0.00  sleet 0.00  gust  43  low   26  chill   20
+    Des Moines    snow   0.0  rain 1.71  ice 0.00  sleet 0.00  gust  42  low   25  chill   20
+    Madison       snow   0.0  rain 0.32  ice 0.00  sleet 0.00  gust  42  low   28  chill   22
+    Duluth        snow   0.4  rain 1.09  ice 0.00  sleet 0.00  gust  27  low   22  chill   16
+gfs 2026123000 published 250 files
+gfs 2026122918 already published, kept
+gem complete runs: ['2026123000', '2026122912'] released: ['2026122812', '2026122900', '2026122912']
+  gem snow units: kg m**-2 grid 0.15 90.0 0.0
+gem 2026123000 built in 57s: deepest snow 291.7 in, most rain 18.24, most ice 0.64, most sleet 0.26, top gust 124 mph, coldest -27 F, lowest chill -34 F
+    Chippewa Fls  snow   0.2  rain 0.23  ice 0.00  sleet 0.00  gust  51  low   11  chill    4
+    Eau Claire    snow   0.1  rain 0.27  ice 0.00  sleet 0.00  gust  50  low   12  chill    5
+    Rice Lake     snow   0.6  rain 0.18  ice 0.00  sleet 0.00  gust  53  low   13  chill    5
+    Minneapolis   snow   0.5  rain 1.45  ice 0.02  sleet 0.00  gust  54  low   17  chill   10
+    Des Moines    snow   0.1  rain 1.37  ice 0.02  sleet 0.00  gust  52  low   23  chill   18
+    Madison       snow   0.1  rain 0.32  ice 0.00  sleet 0.00  gust  45  low   17  chill   10
+    Duluth        snow   0.9  rain 0.16  ice 0.00  sleet 0.01  gust  37  low   22  chill   16
+gem 2026123000 published 250 files
+gem 2026122912 already published, kept
+nbm complete runs: ['2026123000', '2026122918'] released: ['2026122906', '2026122912', '2026122918']
   nbm grid check 44.94,-91.39 -> file point 44.907,-91.406
   nbm grid check 30.00,-100.00 -> file point 30.010,-99.993
   nbm grid check 48.00,-120.00 -> file point 47.994,-119.988
   nbm units: APCP kg m**-2, ASNOW unknown, FICEAC unknown
   nbm units: APCP kg m**-2, ASNOW unknown, FICEAC unknown
-nbm 2026122918 built in 29s: deepest snow 193.0 in, most rain 10.06, most ice 0.25, most sleet 0.00, top gust 85 mph, coldest -7 F, lowest chill -21 F
-    Chippewa Fls  snow   0.6  rain 0.08  ice 0.00  sleet 0.00  gust  28  low   24  chill   21
-    Eau Claire    snow   0.5  rain 0.09  ice 0.00  sleet 0.00  gust  27  low   24  chill   23
-    Rice Lake     snow   0.7  rain 0.02  ice 0.01  sleet 0.00  gust  26  low   23  chill   19
-    Minneapolis   snow   0.4  rain 0.12  ice 0.01  sleet 0.00  gust  30  low   25  chill   22
+nbm 2026123000 built in 25s: deepest snow 226.5 in, most rain 10.01, most ice 0.28, most sleet 0.00, top gust 86 mph, coldest -8 F, lowest chill -20 F
+    Chippewa Fls  snow   0.4  rain 0.08  ice 0.00  sleet 0.00  gust  29  low   23  chill   21
+    Eau Claire    snow   0.3  rain 0.11  ice 0.00  sleet 0.00  gust  28  low   24  chill   22
+    Rice Lake     snow   0.3  rain 0.04  ice 0.00  sleet 0.00  gust  27  low   22  chill   19
+    Minneapolis   snow   0.3  rain 0.17  ice 0.00  sleet 0.00  gust  30  low   25  chill   22
     Des Moines    snow   0.1  rain 0.54  ice 0.00  sleet 0.00  gust  30  low   28  chill   23
-    Madison       snow   0.1  rain 0.19  ice 0.00  sleet 0.00  gust  27  low   29  chill   26
-    Duluth        snow   0.4  rain 0.04  ice 0.00  sleet 0.00  gust  25  low   28  chill   22
-nbm 2026122918 published 250 files
-nbm 2026122912 already published, kept
+    Madison       snow   0.2  rain 0.12  ice 0.00  sleet 0.00  gust  30  low   28  chill   26
+    Duluth        snow   0.3  rain 0.10  ice 0.00  sleet 0.00  gust  27  low   28  chill   22
+nbm 2026123000 published 250 files
+nbm 2026122918 already published, kept
 latest.json published
-removed nbm 2026122900
-removed gfs 2026122900
-removed ecmwf 2026122818
+removed nbm 2026122906
+removed gem 2026122812
+removed gfs 2026122906
+removed ecmwf 2026122900
